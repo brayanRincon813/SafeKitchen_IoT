@@ -274,6 +274,7 @@ footer{max-width:1400px;margin:0 auto;padding:10px 24px 40px;color:var(--ink2);f
     <div class="pills" id="pills">
       <div class="pill" title="Conexión con el broker MQTT"><span class="dot" id="d-broker"></span>Broker: <b id="t-broker">conectando…</b></div>
       <div class="pill" title="Estado del ESP32 (tópico estado)"><span class="dot" id="d-esp"></span>ESP32: <b id="t-esp">sin datos</b></div>
+      <div class="pill" title="Hora oficial de Colombia (America/Bogota)"><svg class="i"><use href="#i-clock"/></svg>Colombia: <b id="t-clock">—</b></div>
       <div class="pill" title="Tiempo desde la última lectura"><svg class="i"><use href="#i-clock"/></svg>Última lectura: <b id="t-last">—</b></div>
       <div class="pill" title="Intensidad de la señal WiFi"><svg class="i"><use href="#i-wifi"/></svg><b id="t-rssi">—</b></div>
     </div>
@@ -781,9 +782,8 @@ function injectAnomaly(){
     if(i>=N){clearInterval(iv);S.injecting=false;logEv('good','Fin de la anomalía inyectada',Date.now(),'check')}},1000);
 }
 function seedHistory(){
-  const now=Date.now();let first=S.minutes.find(e=>!e.s);const endT=first?first.t-MIN:Math.floor(now/MIN)*MIN-MIN;
-  const startT=Math.floor((now-7*DAY)/MIN)*MIN;if(endT<=startT)return;
-  const sod=startOfDay(now);
+  const now=Date.now(),sod=startOfDay(now);let first=S.minutes.find(e=>!e.s);const endT=Math.min(first?first.t-MIN:Infinity,sod-MIN); // solo días completos anteriores a hoy: hoy queda solo con datos reales
+  const startT=sod-7*DAY;if(endT<=startT)return;
   const ev=[ // [días atrás, hora de inicio, duración (min), tipo]
     [1,19.2,11,'temp'],[2,12.6,3,'gas'],[3,2.4,0.75,'inmovil'],[4,13.0,9,'temp'],[5,20.1,4,'gas'],[6,7.6,6,'temp']];
   const evT=ev.map(([dd,h,dur,tp])=>({a:sod-dd*DAY+h*HOUR,b:sod-dd*DAY+h*HOUR+dur*MIN,tp}));
@@ -1254,8 +1254,9 @@ function refreshAll(){
 
 /* ---------- reloj de 1 s: conexión, "hace X s" y episodios sin conexión ---------- */
 let tk=0;
+const fmtCO=new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
 function tick(){
-  const now=Date.now();tk++;
+  const now=Date.now();tk++;$('#t-clock').textContent=fmtCO.format(now);
   if(S.everData){
     const stale=now-S.lastTs>15000;S.stale=stale;
     const off=stale||S.esp==='offline';
@@ -1349,7 +1350,7 @@ function bind(){
 /* ---------- arranque ---------- */
 function boot(){
   $('#demoSpeed').value=String(CFG.demoSpeed||1);
-  bind();startMode();showView(location.hash.slice(1)||'resumen',false);setInterval(tick,1000);
+  $('#t-clock').textContent=fmtCO.format(Date.now());bind();startMode();showView(location.hash.slice(1)||'resumen',false);setInterval(tick,1000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
