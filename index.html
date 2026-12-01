@@ -753,9 +753,9 @@ function demoStep(){
   const sc=D.sc;
   // objetivos por escenario
   let tT=Math.min(simTemp(Date.now())+0.4,CFG.tempMax-2.8),tG=640+Math.sin(D.tick/5)*40,tL=2600,tH=62;
-  if(sc==='calor')tT=34.5;if(sc==='gas')tG=2700;if(sc==='oscuro')tL=170;
-  D.temp+=(tT-D.temp)*(sc==='calor'?.28:.12)+rnd(-.12,.12);
-  D.hum+=(tH-D.hum)*.1+rnd(-.3,.3)-(sc==='calor'?.3:0);
+  if(sc==='anomalia'){tT=34.5;tH=50;tG=880;tL=1400}if(sc==='calor')tT=34.5;if(sc==='gas')tG=2700;if(sc==='oscuro')tL=170;
+  D.temp+=(tT-D.temp)*(sc==='calor'||sc==='anomalia'?.28:.12)+rnd(-.12,.12);
+  D.hum+=(tH-D.hum)*.1+rnd(-.3,.3)-(sc==='calor'||sc==='anomalia'?.3:0);
   D.gas+=(tG-D.gas)*(sc==='gas'?.4:.25)+rnd(-18,18);
   D.luz+=(tL-D.luz)*.5+rnd(-60,60);
   // persona frente a la estufa
@@ -774,16 +774,16 @@ function demoStep(){
   const msg={temp:+D.temp.toFixed(1),hum:+Math.max(20,Math.min(95,D.hum)).toFixed(1),luz:Math.max(0,Math.round(D.luz)),gas:Math.max(0,Math.round(D.gas)),
     dist:+dist.toFixed(1),alerta:+alerta,tempAlta:+tempAlta,gasAlerta:+gasAlerta,inmovil:+inmovil,silenciada:+(alerta&&D.sil),
     luzBaja:+luzBaja,pres:+(dist<CFG.distPres),inmovS:Math.round(D.quiet),calent:+calent,rssi:Math.round(rnd(-52,-44)),up:D.up};
-  ingest(msg,Date.now(),sc==='normal'?'simulado':'inyectado');
+  ingest(msg,Date.now(),sc==='normal'?'simulado':'inyectado');if(sc==='anomalia'&&Date.now()>=D.anoEnd)demoScenario('normal');
 }
 function demoStart(){demoStop();DEMO.timer=setInterval(demoStep,3000/(+CFG.demoSpeed||1));setTimeout(demoStep,50)}
 function demoStop(){if(DEMO.timer){clearInterval(DEMO.timer);DEMO.timer=null}}
 function demoScenario(s){
   if(s==='silenciar'){if(S.last&&S.last.alerta){DEMO.sil=true;logEv('warn','Pulsador presionado: buzzer silenciado (el LED rojo sigue encendido)',Date.now(),'mute')}return}
-  DEMO.sc=s;
+  DEMO.sc=s;if(s==='anomalia')DEMO.anoEnd=Date.now()+60000;
   if(s==='offline'){DEMO.esp='offline';S.esp='offline';logEv('serious','Escenario inyectado: pérdida de conexión',Date.now(),'wifi');UI.renderPills&&UI.renderPills()}
   else{if(DEMO.esp==='offline'){DEMO.esp='online';S.esp='online';logEv('good','ESP32 en línea de nuevo',Date.now(),'wifi')}
-    if(s!=='normal')logEv('warn','Escenario inyectado: '+({gas:'fuga de gas',calor:'calor excesivo',inmovil:'persona inmóvil',oscuro:'poca luz'})[s],Date.now(),'play');
+    if(s!=='normal')logEv('warn','Escenario inyectado: '+({gas:'fuga de gas',calor:'calor excesivo',anomalia:'anomalía (1 min): temperatura, humedad, gas y luz',inmovil:'persona inmóvil',oscuro:'poca luz'})[s],Date.now(),'play');
     else logEv('good','Escenario inyectado: vuelta a la normalidad',Date.now(),'check')}
 }
 
@@ -1330,7 +1330,7 @@ function bind(){
   $('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.mode===CFG.mode)return;CFG.mode=b.dataset.mode;SK.saveCfg();startMode()});
   $('#rangeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;UI.range=b.dataset.r;CFG.range=UI.range;SK.saveCfg();$$('#rangeSeg button').forEach(x=>x.classList.toggle('on',x===b));heavy(true)});
   $('#btnSilence').onclick=silenciar;
-  $('#btnInject').onclick=()=>{if(CFG.mode==='demo')SK.demoScenario('calor');else if(!S.last)UI.toast('warn','Sin datos','Espera a que llegue al menos una lectura.','warn');else{SK.injectAnomaly();UI.toast('warn','Anomalía inyectada','Durante 1 minuto se pausan las lecturas reales y cambian temperatura, humedad, gas y luz en todas las pestañas; luego vuelve a lo normal.','play')}};
+  $('#btnInject').onclick=()=>{if(CFG.mode==='demo')SK.demoScenario('anomalia');else if(!S.last)UI.toast('warn','Sin datos','Espera a que llegue al menos una lectura.','warn');else{SK.injectAnomaly();UI.toast('warn','Anomalía inyectada','Durante 1 minuto se pausan las lecturas reales y cambian temperatura, humedad, gas y luz en todas las pestañas; luego vuelve a lo normal.','play')}};
   $('nav.sections').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();showView(a.getAttribute('href').slice(1))});
   window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v&&v!==UI.view)showView(v,false)});
   $('#btnTheme').onclick=()=>{CFG.theme=CFG.theme==='dark'?'light':'dark';SK.saveCfg();applyCfg();UI.buildCharts();refreshAll()};
