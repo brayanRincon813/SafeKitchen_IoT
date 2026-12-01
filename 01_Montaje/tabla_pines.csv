@@ -1,0 +1,13 @@
+Componente,Terminal del componente,Pin del ESP32,Modo,Extras
+DHT11 (modulo 3 pines),DATA / OUT,GPIO 27,Entrada digital,VCC a 3V3 y GND a GND
+LDR (modulo),AO,GPIO 34 (ADC1),Entrada analogica,VCC a 3V3 y GND a GND
+MQ-2 (modulo),AO,GPIO 35 (ADC1),Entrada analogica,VCC a 5V y GND a GND; AO directo
+HC-SR04,TRIG,GPIO 14,Salida digital,VCC a 5V y GND a GND
+HC-SR04,ECHO,GPIO 13,Entrada digital,Directo (igual que semana 11)
+LED verde,Anodo (pata larga),GPIO 25,Salida digital,Resistencia 220 ohm; catodo a GND
+LED rojo,Anodo (pata larga),GPIO 26,Salida digital,Resistencia 220 ohm; catodo a GND
+Buzzer activo,Positivo (+),GPIO 33,Salida digital,Negativo a GND
+Pulsador,Pata A,GPIO 32,Entrada INPUT_PULLUP,Pata B a GND (sin resistencia externa)
+Alimentacion,3V3,Pin 3V3,Riel +3.3V,DHT11 y LDR
+Alimentacion,5V,Pin 5V,Riel +5V,MQ-2 y HC-SR04
+Alimentacion,GND,Pin GND,Riel GND,Todos los GND comunes
